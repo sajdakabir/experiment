@@ -1,0 +1,21 @@
+providers:
+  - name: OpenAI
+    type: rss
+    url: https://status.openai.com
+    check_interval: 60  # seconds
+
+  # Easy to add more providers - just use base URL
+  # - name: GitHub
+  #   type: rss
+  #   url: https://www.githubstatus.com
+  #   check_interval: 60
+
+  # - name: Anthropic
+  #   type: rss
+  #   url: https://status.anthropic.com
+  #   check_interval: 60
+
+
+monitoring:
+  log_level: INFO
+  output_format: console
