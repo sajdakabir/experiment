@@ -1,26 +1,47 @@
-import json
+#!/usr/bin/env python3
 
-async def send_outbound_call(payload: dict) -> bool:
-    """Send outbound call using Superu API"""
+import asyncio
+import aiohttp
+import feedparser
+import hashlib
+from datetime import datetime
+from typing import Dict, List, Optional
+import re
+import os
+import logging
+from collections import defaultdict
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+from dotenv import load_dotenv
+import json
+import requests
+
+# Load environment variables
+load_dotenv()
+
+# Setup logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    datefmt='%Y-%m-%d %H:%M:%S'
+)
+logger = logging.getLogger(__name__)
+
+
+def send_outbound_call(payload: dict) -> bool:
     url = "https://voip-middlware.superu.ai/campaign/outbound/create_call/pluto"
     try:
-        async with aiohttp.ClientSession() as session:
-            async with session.post(url, json=payload) as response:
-                if response.status == 200:
-                    logger.info("Call request sent successfully.")
-                    return True
-                else:
-                    logger.error(f"Call request failed: {response.status} {await response.text()}")
-                    return False
-    except Exception as e:
-        logger.error(f"Call request error: {e}")
+        response = requests.post(url, json=payload, timeout=10)
+        return response.status_code == 200
+    except Exception:
         return False
 
 def get_call_payload():
     """Get call payload from environment variables or hardcoded for test"""
     return {
         "api_key": os.getenv("CALL_API_KEY", "SFXWv0pFniMEXpCB7OEg0Nh8k7"),
-        "assistant_id": os.getenv("CALL_ASSISTANT_ID", "c07e0ed0-14a9-47a1-bc22-e2f01b0e8677"),
+        "assistant_id": os.getenv("CALL_ASSISTANT_ID", "2be3252c-38b6-49ad-899f-9fab09f416f9"),
         "campaign_id": os.getenv("CALL_CAMPAIGN_ID", "lyhg"),
         "to": os.getenv("CALL_TO", "919883734924"),
         "from": os.getenv("CALL_FROM", "912261891059"),
@@ -29,19 +50,9 @@ def get_call_payload():
     }
 
 def send_test_call():
-    """Send a test outbound call using Superu API"""
-    print("Sending test call...")
     payload = get_call_payload()
-    print(f"Payload: {json.dumps(payload)}")
-    try:
-        loop = asyncio.get_event_loop()
-        result = loop.run_until_complete(send_outbound_call(payload))
-        if result:
-            print("Test call sent successfully.")
-        else:
-            print("Test call failed.")
-    except Exception as e:
-        print(f"Failed to send test call: {e}")
+    result = send_outbound_call(payload)
+    print("Call sent." if result else "Call failed.")
 #!/usr/bin/env python3
 
 import asyncio
@@ -498,133 +509,61 @@ def setup_email_alerts():
     return notifier
 
 
-def setup_gmail_connection():
-    # Setup Gmail SMTP connection instructions
-    print("=" * 80)
-    print("GMAIL SMTP SETUP INSTRUCTIONS")
-    print("=" * 80 + "\n")
-    
-    print("Step 1: Enable 2-Factor Authentication")
-    print("  https://myaccount.google.com/security")
-    print("")
-    print("Step 2: Generate App Password")
-    print("  1. Go to: https://myaccount.google.com/apppasswords")
-    print("  2. Select 'Mail' and 'Other (Custom name)'")
-    print("  3. Enter: OpenAI Status Monitor")
-    print("  4. Click 'Generate'")
-    print("  5. Copy the 16-character password")
-    print("")
-    print("Step 3: Add to .env file")
-    print("  ALERT_EMAIL=recipient@email.com")
-    print("  SMTP_EMAIL=your@gmail.com")
-    print("  SMTP_PASSWORD=xxxx xxxx xxxx xxxx  (16-char app password)")
-    print("")
-    print("Step 4: Test")
-    print("  python app.py --test-email")
-    print("")
-    print("=" * 80)
-    print("\nNOTE: If you use a non-Gmail email provider:")
-    print("  Add these to .env:")
-    print("    SMTP_SERVER=smtp.yourprovider.com")
-    print("    SMTP_PORT=587")
-    print("=" * 80 + "\n")
+
 
 
 def send_test_email():
-    # Send a test email to verify email alerts are working
-    print("=" * 80)
-    print("TEST EMAIL ALERT")
-    print("=" * 80 + "\n")
-    
-    # Initialize notifier
     notifier = EmailNotifier()
-    
     if not notifier.enabled:
-        print("Email not configured. Check your .env file.")
+        print("Email not configured.")
         return
     
-    print(f"Sending test email... To: {notifier.alert_email}")
-    
-    # Create a test incident
     test_incident = {
         'provider': 'OpenAI',
-        'title': 'TEST ALERT - Chat Completions API Down',
+        'title': 'TEST ALERT',
         'severity': 'critical',
-        'summary': 'This is a TEST email alert. If you receive this, your email notifications are working correctly! The OpenAI Status Monitor will send you alerts like this when there are actual critical or degraded incidents.',
-        'affected_services': ['API', 'Chat', 'Completions'],
+        'summary': 'Test email alert.',
+        'affected_services': ['API'],
         'link': 'https://status.openai.com',
         'published': datetime.now().isoformat(),
         'is_update': False
     }
     
-    # Send test email
     try:
         notifier.send_alert(test_incident)
-        print("Test email sent.")
-    except Exception as e:
-        print(f"Failed to send test email: {e}")
+        print("Email sent.")
+    except Exception:
+        print("Email failed.")
 
 
 async def main():
     # Main application
     import sys
     
-    # Check for help
     if len(sys.argv) > 1 and sys.argv[1] in ['--help', '-h']:
-        print("OpenAI Status Monitor - Usage\n")
         print("Commands:")
-        print("  python app.py                 Start monitoring")
-        # Removed --setup-email command from help text
-        print("  python app.py --test-email    Send test email")
-        print("  python app.py --help          Show this help\n")
+        print("  python app.py              Start monitoring")
+        print("  python app.py --test-email Test email")
+        print("  python app.py --test-call  Test call")
         return
     
-    # Removed --setup-email command handling
-    
-    # Check for test email
     if len(sys.argv) > 1 and sys.argv[1] == '--test-email':
         send_test_email()
         return
 
-    # Check for test call
     if len(sys.argv) > 1 and sys.argv[1] == '--test-call':
         send_test_call()
         return
     
-    logger.info("="  * 80)
-    logger.info("OpenAI Status Monitor - Event-Based Tracking")
-    logger.info("=" * 80)
-    logger.info("Features:")
-    logger.info("  - Event-based monitoring (RSS feeds)")
-    logger.info("  - Detects NEW incidents AND updates to existing ones")
-    logger.info("  - Automatic severity detection")
-    logger.info("  - Service extraction")
-    logger.info("  - Gmail alerts via Composio (for critical incidents)")
-    logger.info("  - Scalable to 100+ providers")
-    logger.info("  - Production-ready error handling & retries")
-    logger.info("  - Real-time statistics tracking")
-    logger.info("  - Outbound call notification (Superu API)")
-    logger.info("=" * 80)
-    
-    # Setup email alerts from .env
+    logger.info("Starting monitor...")
+
     email_notifier = setup_email_alerts()
     
-    # Create shared stats tracker
     stats = MonitoringStats()
     
-    # Configure providers (easily add more)
     providers = [
         StatusMonitor("OpenAI", "https://status.openai.com", email_notifier, stats),
-        # Add more providers here - just use base URL, RSS will be auto-discovered:
-        # StatusMonitor("GitHub", "https://www.githubstatus.com", email_notifier, stats),
-        # StatusMonitor("AWS", "https://status.aws.amazon.com", email_notifier, stats),
-        # StatusMonitor("Anthropic", "https://status.anthropic.com", email_notifier, stats),
     ]
-    
-    # Start continuous monitoring
-    logger.info("=" * 80)
-    logger.info("Starting continuous monitoring (Press Ctrl+C to stop)...")
-    logger.info("=" * 80)
     
     # Create tasks for monitoring
     monitor_tasks = [monitor_provider(provider, interval=60) for provider in providers]
@@ -644,4 +583,4 @@ if __name__ == '__main__':
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        logger.info("\n\nMonitoring stopped by user")
+        print("\nStopped.")
