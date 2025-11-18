@@ -22,6 +22,7 @@ SMTP_PASSWORD=your_app_password
 
 CALL_TO=919883734924
 CALL_FROM=912261891059
+CALL_API_KEY=Superu api keu (superu.ai)
 ```
 
 ## Usage
