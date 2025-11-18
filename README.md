@@ -20,8 +20,8 @@ ALERT_EMAIL=your@email.com
 SMTP_EMAIL=your@gmail.com
 SMTP_PASSWORD=your_app_password
 
-CALL_TO=919883734924
-CALL_FROM=912261891059
+CALL_TO=
+CALL_FROM=
 CALL_API_KEY=Superu api keu (superu.ai)
 ```
 

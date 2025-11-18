@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 
 
 def send_outbound_call(payload: dict) -> bool:
-    url = "https://voip-middlware.superu.ai/campaign/outbound/create_call/pluto"
+    url = os.getenv("CALL_URL")
     try:
         response = requests.post(url, json=payload, timeout=10)
         return response.status_code == 200
@@ -40,13 +40,13 @@ def send_outbound_call(payload: dict) -> bool:
 def get_call_payload():
     """Get call payload from environment variables or hardcoded for test"""
     return {
-        "api_key": os.getenv("CALL_API_KEY", "SFXWv0pFniMEXpCB7OEg0Nh8k7"),
-        "assistant_id": os.getenv("CALL_ASSISTANT_ID", "2be3252c-38b6-49ad-899f-9fab09f416f9"),
-        "campaign_id": os.getenv("CALL_CAMPAIGN_ID", "lyhg"),
-        "to": os.getenv("CALL_TO", "919883734924"),
-        "from": os.getenv("CALL_FROM", "912261891059"),
-        "customer_name": os.getenv("CALL_CUSTOMER_NAME", "sajda"),
-        "customer_id": os.getenv("CALL_CUSTOMER_ID", ",jhgh")
+        "api_key": os.getenv("CALL_API_KEY"),
+        "assistant_id": os.getenv("CALL_ASSISTANT_ID"),
+        "campaign_id": os.getenv("CALL_CAMPAIGN_ID"),
+        "to": os.getenv("CALL_TO"),
+        "from": os.getenv("CALL_FROM"),
+        "customer_name": os.getenv("CALL_CUSTOMER_NAME"),
+        "customer_id": os.getenv("CALL_CUSTOMER_ID")
     }
 
 def send_test_call():
